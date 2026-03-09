@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CO 5: SEO meta tags -->
+    <meta name="description" content="Offline‑capable currency converter with voice input in multiple languages. Exchange rates cached for 24h.">
+    <meta name="keywords" content="currency converter, voice recognition, exchange rates, offline, PWA, HTML, CSS, JavaScript">
+    <meta name="author" content="Student Project">
+    <title>Legendary Global Currency Exchange Calculator</title>
+    <!-- CO 1: External resources (fonts, icons) – understanding browser fetching, preconnect for performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ---------- CO 1 & 2: CSS syntax, selectors, variables, typography, spacing, layout, animations ---------- */
+        * {
+            margin: 0;                     /* foundational spacing (CO 1) */
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif; /* typography essentials (CO 1) */
+        }
+
+        /* CO 2: CSS custom properties (theme management) */
+        :root {
+            --bg-light: linear-gradient(145deg, #f9f3e8 0%, #fff3e0 100%);
+            --bg-dark: linear-gradient(145deg, #1a242f 0%, #0f1a26 100%);
+            --glass-light: rgba(255, 255, 255, 0.5);
+            --glass-dark: rgba(20, 30, 40, 0.6);
+            --card-light: rgba(255, 255, 255, 0.7);
+            --card-dark: rgba(30, 40, 50, 0.7);
+            --text-light: #2d3e4f;          /* color representation (hex) (CO 1) */
+            --text-dark: #eef4f8;
+            --accent: #8b6f4c;
+            --accent-soft: #b99e7c;
+            --accent-glow: rgba(139, 111, 76, 0.2); /* RGBA color (CO 1) */
+            --border-light: rgba(255, 255, 255, 0.5);
+            --border-dark: rgba(255, 255, 255, 0.1);
+            --shadow: 0 20px 40px -10px rgba(0, 20, 30, 0.2);
+            --input-bg-light: rgba(255, 255, 255, 0.8);
+            --input-bg-dark: rgba(30, 40, 50, 0.8);
+            --error: #c44545;
+            --success: #2b7a4b;
+            --online: #4caf92;
+            --offline: #c49a6c;
+        }
+
+        body {
+            min-height: 100vh;               /* full viewport height (CO 2) */
+            display: flex;                    /* flexbox layout (CO 2) */
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;                  /* foundational spacing (CO 1) */
+            background: var(--bg-light);       /* CSS custom property usage (CO 2) */
+            color: var(--text-light);
+            transition: background 0.4s ease, color 0.3s ease; /* CSS transitions (CO 2) */
+            backdrop-filter: blur(2px);
+        }
+
+        /* CO 2: Dark theme via class toggle (theme management) */
+        body.dark {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .glass-card {
+            max-width: 1000px;                /* larger on big screens (CO 2) */
+            width: 100%;
+            background: var(--card-light);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 3rem;               /* border-radius (CO 1) */
+            padding: 2.5rem 2.5rem;            /* increased padding for breathing room */
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-light); /* border (CO 1) */
+            transition: background 0.4s, border-color 0.3s;
+        }
+
+        body.dark .glass-card {
+            background: var(--card-dark);
+            border-color: var(--border-dark);
+        }
+
+        /* header area – flexbox (CO 2) */
+        .header-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 2rem;               /* increased margin */
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .title-group i {
+            font-size: 2.5rem;                 /* larger icon */
+            color: var(--accent);
+            filter: drop-shadow(0 4px 6px var(--accent-glow));
+        }
+
+        h1 {
+            font-weight: 500;
+            font-size: 2.2rem;                 /* larger heading */
+            letter-spacing: -0.02em;
+        }
+
+        .badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: rgba(139, 111, 76, 0.15);
+            border: 1px solid var(--accent-soft);
+            color: currentColor;
+        }
+
+        .badge.online i { color: var(--online); }
+        .badge.offline i { color: var(--offline); }
+
+        .theme-toggle {
+            background: transparent;
+            border: 1.5px solid var(--accent-soft);
+            color: inherit;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.25s;          /* CSS transition (CO 2) */
+            backdrop-filter: blur(4px);
+        }
+
+        .theme-toggle:hover {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            transform: scale(1.02);          /* transform on hover – interactivity (CO 2) */
+        }
+
+        /* form styling */
+        .form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;                       /* increased gap */
+        }
+
+        .amount-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .amount-field label {
+            font-weight: 600;
+            color: var(--accent);
+            letter-spacing: 0.5px;
+            margin-left: 0.5rem;
+            font-size: 1rem;                 /* slightly larger */
+        }
+
+        .amount-input {
+            width: 100%;
+            padding: 1.2rem 1.8rem;        /* padding, border (CO 1) */
+            font-size: 1.5rem;               /* larger input text */
+            background: var(--input-bg-light);
+            border: 2px solid transparent;
+            border-radius: 3rem;
+            color: inherit;
+            outline: none;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        body.dark .amount-input {
+            background: var(--input-bg-dark);
+        }
+
+        .amount-input:focus {
+            border-color: var(--accent);     /* focus styling – accessibility hint (CO 2) */
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+
+        /* CO 2: flexbox for currency pair */
+        .currency-pair {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .select-wrapper {
+            flex: 1 1 200px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .select-wrapper label {
+            font-weight: 600;
+            color: var(--accent);
+            margin-left: 0.5rem;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        select {
+            width: 100%;
+            padding: 1rem 1.8rem;
+            background: var(--input-bg-light);
+            border: 2px solid transparent;
+            border-radius: 3rem;
+            font-size: 1rem;
+            color: inherit;
+            cursor: pointer;
+            appearance: none;                /* advanced styling – removes default arrow (CO 2) */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%238b6f4c" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1.5rem center;
+            background-size: 1rem;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        body.dark select {
+            background: var(--input-bg-dark);
+        }
+
+        select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 8px 20px var(--accent-glow);
+        }
+
+        /* swap button with animation (CO 2) */
+        .swap-btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            width: 3.8rem;                   /* slightly larger */
+            height: 3.8rem;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: center;
+            margin-bottom: 0.3rem;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); /* CSS transition (CO 2) */
+            box-shadow: 0 8px 18px rgba(139, 111, 76, 0.3);
+        }
+
+        .swap-btn:hover {
+            background: var(--accent-soft);
+            transform: rotate(180deg) scale(1.1); /* rotation + scale – CSS transform (CO 2) */
+        }
+
+        .convert-btn {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 1.2rem 2rem;            /* larger */
+            font-size: 1.4rem;
+            border-radius: 4rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            transition: all 0.25s;
+            box-shadow: 0 12px 28px -5px var(--accent);
+        }
+
+        .convert-btn:hover {
+            background: var(--accent-soft);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 30px -8px var(--accent);
+        }
+
+        .convert-btn:active {
+            transform: scale(0.97);           /* active state – interactivity (CO 2) */
+        }
+
+        /* result card – now with larger text, centered, and gaps top & bottom */
+        .result-card {
+            background: var(--input-bg-light);
+            border-radius: 3rem;
+            padding: 2rem 2rem;               /* more padding */
+            text-align: center;                /* center the text horizontally */
+            font-size: 2.8rem;                 /* much larger result */
+            font-weight: 600;                  /* bolder */
+            border: 2px solid transparent;
+            transition: background 0.3s, border 0.2s;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);
+            margin: 2rem 0;                    /* vertical gaps above and below (CO 1 spacing) */
+        }
+
+        body.dark .result-card {
+            background: var(--input-bg-dark);
+        }
+
+        .result-card .converted {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        /* voice section – elegant integration */
+        .voice-panel {
+            background: rgba(139, 111, 76, 0.08);
+            border-radius: 2.5rem;
+            padding: 1.8rem;                   /* more padding */
+            border: 1px dashed var(--accent-soft);
+            backdrop-filter: blur(4px);
+        }
+
+        .voice-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .voice-header h3 {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--accent);
+            font-size: 1.2rem;                 /* larger */
+        }
+
+        .language-select {
+            background: var(--input-bg-light);
+            border: 1.5px solid var(--accent-soft);
+            border-radius: 40px;
+            padding: 0.5rem 2rem 0.5rem 1.5rem;
+            font-size: 1rem;
+            color: inherit;
+            cursor: pointer;
+            appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="%238b6f4c" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+        }
+
+        body.dark .language-select {
+            background: var(--input-bg-dark);
+        }
+
+        .voice-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .voice-btn {
+            background: transparent;
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            padding: 0.8rem 1.5rem;            /* larger */
+            border-radius: 40px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            backdrop-filter: blur(4px);
+        }
+
+        .voice-btn:hover:not(:disabled) {
+            background: var(--accent);
+            color: white;
+            transform: scale(1.03);
+        }
+
+        .voice-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .voice-status {
+            background: rgba(0,0,0,0.02);
+            border-radius: 3rem;
+            padding: 1rem 1.5rem;
+            font-size: 1rem;
+            color: inherit;
+            border: 1px solid var(--accent-soft);
+            min-height: 4rem;
+            word-break: break-word;
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+            padding-left: 1rem;
+        }
+
+        .footer-note {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--accent-soft);
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px dashed var(--accent-soft);
+        }
+
+        .offline-hint {
+            font-size: 0.9rem;
+            color: var(--accent-soft);
+            text-align: center;
+            margin-top: 0.5rem;
+        }
+
+        /* CO 2: Media queries for responsiveness */
+        @media (max-width: 600px) {
+            .glass-card { padding: 1.5rem; }
+            h1 { font-size: 1.8rem; }
+            .currency-pair { flex-direction: column; }
+            .swap-btn { align-self: flex-end; }
+            .voice-header { flex-direction: column; align-items: flex-start; }
+            .result-card { font-size: 2rem; }    /* still large on mobile */
+        }
+    </style>
+</head>
+<body>
+    <!-- CO 2: Semantic HTML (main, header, footer, section, form, output) -->
+    <div class="glass-card">
+        <header class="header-row">
+            <div class="title-group">
+                <i class="fas fa-globe-americas" aria-hidden="true"></i>
+                <h1>Currency Converter</h1>   <!-- CO 1: Heading -->
+            </div>
+            <!-- CO 2: Badge with aria-live for dynamic status -->
+            <div class="badge" id="onlineBadge" aria-live="polite"><i class="fas fa-wifi"></i> <span>Online</span></div>
+            <!-- CO 2: Interactive button with aria-label -->
+            <button class="theme-toggle" id="themeToggle" aria-label="Switch theme"><i class="fas fa-moon" id="themeIcon"></i> <span>Lumen</span></button>
+        </header>
+
+        <!-- CO 2: Form with validation (required, min, step) -->
+        <form id="converterForm" class="form-container">
+            <div class="amount-field">
+                <label for="amount">AMOUNT</label>   <!-- CO 1: Label association -->
+                <input type="number" id="amount" step="0.01" min="0.01" value="1.00" required class="amount-input" placeholder="0.00">
+            </div>
+
+            <div class="currency-pair">
+                <div class="select-wrapper">
+                    <label for="fromCurrency">FROM</label>
+                    <select id="fromCurrency" required>
+                        <!-- populated by JavaScript -->
+                    </select>
+                </div>
+                <!-- CO 2: Interactive button with aria-label -->
+                <button type="button" id="swapBtn" class="swap-btn" aria-label="swap currencies"><i class="fas fa-exchange-alt"></i></button>
+                <div class="select-wrapper">
+                    <label for="toCurrency">TO</label>
+                    <select id="toCurrency" required></select>
+                </div>
+            </div>
+
+            <button type="submit" class="convert-btn"><i class="fas fa-calculator"></i> convert</button>
+        </form>
+
+        <!-- CO 2: Output element for live result, with aria-live – now centered and with vertical gaps -->
+        <output class="result-card" id="resultDisplay" aria-live="polite">
+            <span class="converted" id="convertedAmount">—</span>
+        </output>
+
+        <!-- CO 2: Voice input section (semantic section) -->
+        <section class="voice-panel">
+            <div class="voice-header">
+                <h3><i class="fas fa-microphone-alt"></i> voice input</h3>
+                <!-- CO 2: Select with language options -->
+                <select id="voiceLanguage" class="language-select" aria-label="Speech recognition language">
+                    <option value="en-US">English (US)</option>
+                    <option value="en-GB">English (UK)</option>
+                    <option value="es-ES">Español</option>
+                    <option value="fr-FR">Français</option>
+                    <option value="de-DE">Deutsch</option>
+                    <option value="it-IT">Italiano</option>
+                    <option value="pt-PT">Português</option>
+                    <option value="ru-RU">Русский</option>
+                    <option value="zh-CN">中文</option>
+                    <option value="ja-JP">日本語</option>
+                    <option value="ar-SA">العربية</option>
+                    <option value="hi-IN">हिन्दी</option>
+                </select>
+            </div>
+            <div class="voice-controls">
+                <button class="voice-btn" id="startVoiceBtn" type="button"><i class="fas fa-microphone"></i> start</button>
+                <button class="voice-btn" id="stopVoiceBtn" type="button" disabled><i class="fas fa-stop"></i> stop</button>
+            </div>
+            <div class="voice-status" id="voiceStatus" aria-live="polite">Ready. Click start and speak an amount (e.g., "twenty euros").</div>
+            <div id="voiceError" class="error-message" role="alert"></div>
+        </section>
+
+        <footer class="footer-note">
+            <span><i class="far fa-save"></i> rates cached offline</span>
+            <span><i class="fas fa-exchange-alt"></i> frankfurter.app</span>
+        </footer>
+        <!-- CO 2: Additional hint for offline use (paragraph) -->
+        <div class="offline-hint">
+            <i class="fas fa-cloud"></i> after first visit, conversion works offline (cached rates)
+        </div>
+    </div>
+
+    <!-- CO 5: ES6 module (type="module") -->
+    <script type="module">
+        // ----- legendary offline‑ready voice currency converter -----
+        // CO 3 & 4: JavaScript fundamentals, DOM, async, storage, speech
+
+        const API_BASE = 'https://api.frankfurter.app';  // CO 1: HTTPS API
+
+        // CO 3: Objects and Map
+        let currencies = {};
+        let ratesCache = new Map(); 
+        const CACHE_DURATION = 86400000; // 24h (number literal)
+
+        // CO 4: DOM manipulation – getting elements
+        const amountInput = document.getElementById('amount');
+        const fromSelect = document.getElementById('fromCurrency');
+        const toSelect = document.getElementById('toCurrency');
+        const swapBtn = document.getElementById('swapBtn');
+        const convertForm = document.getElementById('converterForm');
+        const resultSpan = document.getElementById('convertedAmount');
+        const onlineBadge = document.getElementById('onlineBadge');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const voiceStatus = document.getElementById('voiceStatus');
+        const voiceError = document.getElementById('voiceError');
+        const startVoiceBtn = document.getElementById('startVoiceBtn');
+        const stopVoiceBtn = document.getElementById('stopVoiceBtn');
+        const voiceLanguage = document.getElementById('voiceLanguage');
+
+        // Speech recognition (CO 4)
+        let recognition = null;
+        let isListening = false;
+
+        // ---- CO 4: Online/offline detection (navigator.onLine) ----
+        function updateOnlineStatus() {
+            if (navigator.onLine) {
+                onlineBadge.innerHTML = '<i class="fas fa-wifi"></i> <span>Online</span>';
+                onlineBadge.classList.remove('offline');
+            } else {
+                onlineBadge.innerHTML = '<i class="fas fa-wifi-slash"></i> <span>Offline</span>';
+                onlineBadge.classList.add('offline');
+            }
+        }
+        window.addEventListener('online', updateOnlineStatus);   // CO 4: Event handling
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+
+        // ---- CO 4 & 5: Load currencies with offline cache (localStorage, async/await, error handling) ----
+        async function loadCurrencies() {
+            const stored = localStorage.getItem('currencies');           // CO 4: localStorage
+            const timestamp = localStorage.getItem('currencies_timestamp');
+            if (stored && timestamp && (Date.now() - parseInt(timestamp) < CACHE_DURATION)) {
+                currencies = JSON.parse(stored);                // CO 3: Object parsing
+                populateSelects();
+                restorePrefs();
+                if (navigator.onLine) fetchCurrencies().catch(()=>{});
+                return;
+            }
+            if (navigator.onLine) {
+                await fetchCurrencies();                         // CO 4: async/await
+            } else {
+                // CO 5: Fallback if offline
+                currencies = { USD:'US Dollar', EUR:'Euro', GBP:'Pound', JPY:'Yen', CAD:'Canadian Dollar' };
+                populateSelects();
+                restorePrefs();
+                voiceError.textContent = 'Offline: using minimal currency list.';
+            }
+        }
+
+        async function fetchCurrencies() {
+            try {   // CO 5: Exception handling
+                const res = await fetch(`${API_BASE}/currencies`);   // CO 4: Fetch API, Promise
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                currencies = data;
+                localStorage.setItem('currencies', JSON.stringify(data));  // CO 4: localStorage
+                localStorage.setItem('currencies_timestamp', Date.now().toString());
+                populateSelects();
+                restorePrefs();
+            } catch (err) {
+                const stored = localStorage.getItem('currencies');
+                if (stored) {
+                    currencies = JSON.parse(stored);
+                    populateSelects();
+                    restorePrefs();
+                }
+            }
+        }
+
+        function populateSelects() {
+            // CO 3: Array methods (Object.entries, map, join)
+            const opts = Object.entries(currencies).map(([c, n]) => `<option value="${c}">${c} – ${n}</option>`).join('');
+            fromSelect.innerHTML = opts;
+            toSelect.innerHTML = opts;
+        }
+
+        // ---- CO 4: localStorage for user preferences ----
+        function restorePrefs() {
+            const saved = localStorage.getItem('currConvPrefs');
+            if (saved) {
+                try {
+                    const p = JSON.parse(saved);
+                    if (p.from && currencies[p.from]) fromSelect.value = p.from;
+                    if (p.to && currencies[p.to]) toSelect.value = p.to;
+                    if (p.amount && !isNaN(p.amount) && p.amount>0) amountInput.value = p.amount;
+                } catch (e) {}
+            }
+        }
+        function savePrefs() {
+            localStorage.setItem('currConvPrefs', JSON.stringify({
+                from: fromSelect.value, to: toSelect.value, amount: amountInput.value
+            }));
+        }
+
+        // ---- CO 4 & 5: Cached rate retrieval (Map, localStorage) ----
+        async function getCachedRate(from, to) {
+            if (ratesCache.has(from)) {
+                const entry = ratesCache.get(from);
+                if (Date.now() - entry.timestamp < CACHE_DURATION) return entry.rates[to];
+            }
+            const stored = localStorage.getItem(`rates_${from}`);
+            const ts = localStorage.getItem(`rates_${from}_timestamp`);
+            if (stored && ts && (Date.now() - parseInt(ts) < CACHE_DURATION)) {
+                const rates = JSON.parse(stored);
+                ratesCache.set(from, { rates, timestamp: parseInt(ts) });
+                return rates[to];
+            }
+            return null;
+        }
+
+        // CO 3: Arrow function, object iteration
+        async function storeRates(from, rates) {
+            // Store the fetched rates for 'from' currency
+            ratesCache.set(from, { rates, timestamp: Date.now() });
+            localStorage.setItem(`rates_${from}`, JSON.stringify(rates));
+            localStorage.setItem(`rates_${from}_timestamp`, Date.now().toString());
+
+            // Also store inverse rates for offline bidirectional conversion
+            for (const [to, rate] of Object.entries(rates)) {
+                if (to === from) continue;
+                const inverseRate = 1 / rate;
+                
+                // Get existing rates for 'to' (if any)
+                let toRates = null;
+                if (ratesCache.has(to)) {
+                    toRates = ratesCache.get(to).rates;
+                } else {
+                    const storedTo = localStorage.getItem(`rates_${to}`);
+                    const tsTo = localStorage.getItem(`rates_${to}_timestamp`);
+                    if (storedTo && tsTo && (Date.now() - parseInt(tsTo) < CACHE_DURATION)) {
+                        toRates = JSON.parse(storedTo);
+                    }
+                }
+                if (!toRates) toRates = {};
+                toRates[from] = inverseRate;
+                
+                ratesCache.set(to, { rates: toRates, timestamp: Date.now() });
+                localStorage.setItem(`rates_${to}`, JSON.stringify(toRates));
+                localStorage.setItem(`rates_${to}_timestamp`, Date.now().toString());
+            }
+        }
+
+        // ---- CO 4 & 5: Core conversion with validation, API integration, error handling ----
+        async function convertCurrency() {
+            try {
+                const from = fromSelect.value;
+                const to = toSelect.value;
+                const amt = parseFloat(amountInput.value);
+                
+                // CO 5: Form validation with JavaScript
+                if (!from || !to) {
+                    voiceError.textContent = 'Please select both currencies.';
+                    resultSpan.textContent = '—';
+                    return;
+                }
+                if (isNaN(amt) || amt <= 0) {
+                    voiceError.textContent = 'Enter a valid positive amount.';
+                    resultSpan.textContent = '—';
+                    return;
+                }
+                
+                if (from === to) {
+                    resultSpan.textContent = `${amt.toFixed(2)} ${to}`;
+                    voiceError.textContent = '';
+                    return;
+                }
+
+                let rate = await getCachedRate(from, to);
+                if (rate !== null && !isNaN(rate) && isFinite(rate)) {
+                    const converted = amt * rate;
+                    resultSpan.textContent = `${converted.toFixed(2)} ${to}`;
+                    voiceError.textContent = '';
+                    return;
+                }
+
+                if (!navigator.onLine) {
+                    voiceError.textContent = 'Offline: rate not cached for this pair.';
+                    resultSpan.textContent = '—';
+                    return;
+                }
+
+                // CO 5: Fetch API with error handling, CORS (API supports CORS)
+                const url = `${API_BASE}/latest?amount=1&from=${from}&to=${to}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                rate = data.rates[to];
+                if (!rate || isNaN(rate) || !isFinite(rate)) throw new Error('Invalid rate');
+
+                const converted = amt * rate;
+                resultSpan.textContent = `${converted.toFixed(2)} ${to}`;
+                voiceError.textContent = '';
+                
+                await storeRates(from, data.rates);
+                savePrefs();
+            } catch (err) {
+                console.error(err);   // CO 5: Exception logging
+                voiceError.textContent = 'Conversion error. Please try again.';
+                resultSpan.textContent = '—';
+            }
+        }
+
+        // ---- CO 4: Speech recognition (Web Speech API) ----
+        function initSpeech() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                voiceError.textContent = 'Speech not supported';
+                startVoiceBtn.disabled = true;
+                return;
+            }
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SR();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                voiceStatus.textContent = '🎙️ Listening...';
+                startVoiceBtn.disabled = true;
+                stopVoiceBtn.disabled = false;
+                voiceError.textContent = '';
+            };
+            recognition.onerror = (e) => {   // CO 5: Error handling
+                let msg = 'Voice error: ';
+                if (e.error === 'no-speech') msg += 'No speech heard';
+                else if (e.error === 'not-allowed') msg += 'Microphone blocked';
+                else if (e.error === 'network') msg += 'Network needed for speech';
+                else msg += e.error;
+                voiceError.textContent = msg;
+                stopListening();
+            };
+            recognition.onend = () => {
+                stopListening();
+                voiceStatus.textContent = 'Ready. Click start and speak.';
+            };
+            recognition.onresult = (e) => {
+                const text = e.results[0][0].transcript.trim();
+                voiceStatus.textContent = `✨ "${text}"`;
+                parseVoice(text);
+                stopListening();
+            };
+        }
+
+        function stopListening() {
+            if (recognition && isListening) recognition.stop();
+            isListening = false;
+            startVoiceBtn.disabled = false;
+            stopVoiceBtn.disabled = true;
+        }
+
+        function startListening() {
+            if (!recognition) initSpeech();
+            if (!recognition) return;
+            try {
+                recognition.lang = voiceLanguage.value;
+                recognition.start();
+            } catch (err) {
+                voiceError.textContent = 'Start failed';
+            }
+        }
+
+        // CO 3: String methods, regex, object iteration
+        function parseVoice(transcript) {
+            const lower = transcript.toLowerCase();
+            const numberMatch = transcript.match(/\d+[.,]?\d*/);
+            if (numberMatch) {
+                let numStr = numberMatch[0].replace(',', '.');
+                let num = parseFloat(numStr);
+                if (!isNaN(num) && num > 0) {
+                    amountInput.value = num.toFixed(2);
+                    voiceStatus.textContent += ` → amount set to ${num.toFixed(2)}`;
+                    // Simple currency detection
+                    const currencyMap = {
+                        'dollar':'USD','dollars':'USD','usd':'USD',
+                        'euro':'EUR','euros':'EUR',
+                        'pound':'GBP','pounds':'GBP',
+                        'yen':'JPY','yuan':'CNY','rupee':'INR'
+                    };
+                    for (let [word, code] of Object.entries(currencyMap)) {
+                        if (lower.includes(word) && currencies[code]) {
+                            fromSelect.value = code;
+                            voiceStatus.textContent += `, currency ${code}`;
+                            break;
+                        }
+                    }
+                    return;
+                }
+            }
+            voiceStatus.textContent += ' – no number found, type manually.';
+        }
+
+        // ---- CO 4: Event listeners ----
+        convertForm.addEventListener('submit', (e) => { e.preventDefault(); convertCurrency(); });
+        swapBtn.addEventListener('click', () => {
+            [fromSelect.value, toSelect.value] = [toSelect.value, fromSelect.value];
+            convertCurrency();
+        });
+        startVoiceBtn.addEventListener('click', startListening);
+        stopVoiceBtn.addEventListener('click', stopListening);
+
+        // CO 2 & 4: Theme toggle using CSS custom properties
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark');
+            if (document.body.classList.contains('dark')) {
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+                themeToggle.querySelector('span').textContent = 'Noctis';
+            } else {
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                themeToggle.querySelector('span').textContent = 'Lumen';
+            }
+        });
+
+        // Save preferences on change
+        amountInput.addEventListener('change', savePrefs);
+        fromSelect.addEventListener('change', savePrefs);
+        toSelect.addEventListener('change', savePrefs);
+
+        // ---- Initialise ----
+        loadCurrencies().then(() => convertCurrency());
+        initSpeech();
+    </script>
+</body>
+</html>
